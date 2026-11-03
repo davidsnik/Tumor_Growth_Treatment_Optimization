@@ -201,11 +201,6 @@ def calculate_outcomes(series: BurdenTimeSeries, config: Config) -> OutcomeMetri
     average_resistant_relative = float(
         np.trapezoid(resistant / initial_resistant, times) / config.final_time
     )
-    '''objective = (
-        config.weight_end * final_total_relative
-        + config.weight_average * average_total_relative
-        + config.weight_resistant * average_resistant_relative
-    )'''
     objective = min(progression_time, config.final_time) / config.final_time
 
 

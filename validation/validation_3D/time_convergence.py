@@ -22,12 +22,11 @@ from tumor_treatment_opt.solver import build_spherical_mesh, solve_model
 
 PRESET = "paper"
 FINAL_TIME = 5.0
-DOSE = 0.0375  # per dose, as in the radial runs (paper budget 1.5 over 40 doses)
+DOSE = 0.0375
 N_DOSES = int(FINAL_TIME / 0.5)
 OVERRIDES: dict = {
     "final_time": FINAL_TIME,
     "candidate_times": tuple(0.5 * k for k in range(N_DOSES)),
-    "concentration_increment_budget": DOSE * N_DOSES,
 }
 CASES = {
     "paper": {},
@@ -40,13 +39,12 @@ SCHEMES = (
 TIME_STEPS = (0.25, 0.125, 0.0625, 0.03125, 0.015625)
 QUANTITIES = ("final_total_relative", "progression_time")
 OUTPUT = Path("outputs") / "validation" / "validation_3D" / "time_scheme_comparison.csv"
-
+DOSE = 0.0375 
 
 def even_schedule(config: Config) -> TreatmentSchedule:
-    """Equal doses that use the budget, scaled down if needed to keep u(t) <= 1."""
-
+    
     n_doses = len(config.candidate_times)
-    dose = min(config.max_concentration_increment, config.concentration_increment_budget / n_doses)
+    dose = min(config.max_concentration_increment, DOSE)
     schedule = TreatmentSchedule(config.candidate_times, (dose,) * n_doses)
     peak = float(np.max(schedule.concentration(config.candidate_times, config)))
     if peak > 1.0:

@@ -19,13 +19,12 @@ OVERRIDES: dict = {"time_step":0.25, "time_order": "BDF2"}
 MESH_SIZES = ((0.2, 0.4), (0.1, 0.2), (0.05, 0.1), (0.025, 0.05))
 QUANTITIES = ("final_total_relative", "progression_time")
 OUTPUT = Path("outputs") / "validation" / "validation_3D" / "space_convergence.csv"
-
+DOSE = 0.0375 
 
 def even_schedule(config: Config) -> TreatmentSchedule:
-    """Equal doses that use the budget, scaled down if needed to keep u(t) <= 1."""
-
+    
     n_doses = len(config.candidate_times)
-    dose = min(config.max_concentration_increment, config.concentration_increment_budget / n_doses)
+    dose = min(config.max_concentration_increment, DOSE)
     schedule = TreatmentSchedule(config.candidate_times, (dose,) * n_doses)
     peak = float(np.max(schedule.concentration(config.candidate_times, config)))
     if peak > 1.0:

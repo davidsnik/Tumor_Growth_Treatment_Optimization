@@ -52,9 +52,6 @@ _PAPER: dict[str, Any] = dict(
     progression_multiplier=2.0,
     remission_fraction=0.5,
     remission_window=0.5,
-    weight_end=0.0,
-    weight_average=1.0,
-    weight_resistant=0.0,
     # Optimization and saved output
     optimization_seed=0,
     optimization_max_iterations=100,

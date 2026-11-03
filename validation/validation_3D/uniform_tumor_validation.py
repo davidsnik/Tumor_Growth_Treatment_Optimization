@@ -41,7 +41,7 @@ SCHEMES = (
 TIME_STEPS = (0.25, 0.125, 0.0625, 0.03125, 0.015625)
 QUANTITIES = ("final_total_relative", "progression_time")
 OUTPUT = Path("outputs") / "validation" / "validation_3D" / "uniform_tumor_ode.csv"
-
+DOSE = 0.0375 
 
 def initial_densities(config: Config) -> tuple[float, float]:
     total = config.carrying_capacity * config.initial_peak_occupancy
@@ -53,10 +53,9 @@ def uniform_initial_condition(x, y, z, config: Config, exponential=None):
     sensitive, resistant = initial_densities(config)
     return CoefficientFunction(sensitive), CoefficientFunction(resistant)
 
-
 def even_schedule(config: Config) -> TreatmentSchedule:
     n_doses = len(config.candidate_times)
-    dose = min(config.max_concentration_increment, config.concentration_increment_budget / n_doses)
+    dose = min(config.max_concentration_increment, DOSE)
     schedule = TreatmentSchedule(config.candidate_times, (dose,) * n_doses)
     peak = float(np.max(schedule.concentration(config.candidate_times, config)))
     if peak > 1.0:

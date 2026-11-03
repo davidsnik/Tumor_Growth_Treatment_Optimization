@@ -61,9 +61,6 @@ class Config:
     progression_multiplier: float  # Progression threshold relative to N(0).
     remission_fraction: float  # Burden fraction rho_rem used for remission.
     remission_window: float  # Final interval Delta that must remain in remission.
-    weight_end: float  # Weight w_end for final total burden.
-    weight_average: float  # Weight w_avg for average total burden.
-    weight_resistant: float  # Weight w_res for average resistant burden.
 
     # Optimization and saved output
     optimization_seed: int  # Random seed used by the schedule optimizer.
@@ -104,9 +101,6 @@ class Config:
             "progression_multiplier": self.progression_multiplier,
             "remission_fraction": self.remission_fraction,
             "remission_window": self.remission_window,
-            "weight_end": self.weight_end,
-            "weight_average": self.weight_average,
-            "weight_resistant": self.weight_resistant,
             "optimization_tolerance": self.optimization_tolerance,
         }
         for name, value in finite_values.items():
@@ -191,9 +185,6 @@ class Config:
             raise ValueError("remission_fraction must lie in (0, 1)")
         if not 0.0 < self.remission_window <= self.final_time:
             raise ValueError("remission_window must lie in (0, final_time]")
-        weights = (self.weight_end, self.weight_average, self.weight_resistant)
-        if any(weight < 0.0 for weight in weights) or not any(weights):
-            raise ValueError("objective weights must be nonnegative and not all zero")
 
         if self.optimization_max_iterations < 1:
             raise ValueError("optimization_max_iterations must be at least one")

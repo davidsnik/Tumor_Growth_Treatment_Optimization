@@ -33,7 +33,7 @@ class TreatmentOptimizer:
     config: Config
     method: str = "hybrid"                          # "de" | "cobyqa" | "hybrid" | "lbfgs"
     cheap_config: Config | None = None              # used by "hybrid"
-    starts: tuple[np.ndarray, ...] | None = None    # used by "cobyqa"
+    starts: tuple[np.ndarray, ...] | None = None    # used by "cobyqa" and "lbfgs"
 
     def __post_init__(self) -> None:
         if self.method not in ("de", "cobyqa", "hybrid", "lbfgs"):
@@ -60,6 +60,21 @@ def _make_schedule(fractions: np.ndarray, config: Config) -> TreatmentSchedule:
         times=config.candidate_times,
         increments=tuple(float(value) for value in increments),
     )
+
+def _stop_after_progression(fractions: np.ndarray, config: Config, progression_time: float) -> np.ndarray:
+    """Set the doses from the progression time on to zero."""
+
+    fractions = np.array(fractions, dtype=float)
+    fractions[np.asarray(config.candidate_times) >= progression_time] = 0.0
+    return fractions
+
+
+def _final_schedule(fractions: np.ndarray, config: Config) -> tuple[TreatmentSchedule, OutcomeMetrics]:
+    """The schedule for ``fractions`` with no doses from t_p on, and its outcomes."""
+
+    progression_time = simulate(config, _make_schedule(fractions, config)).outcomes.progression_time
+    schedule = _make_schedule(_stop_after_progression(fractions, config, progression_time), config)
+    return schedule, simulate(config, schedule).outcomes
 
 @dataclass(frozen=True)
 class OptimizationResult:
@@ -253,8 +268,8 @@ def _to_optimization_result(
 ) -> OptimizationResult:
     """Simulate the best schedule of a finished search and package the run."""
 
-    schedule = _make_schedule(result.x, config)
-    outcomes = simulate(config, schedule).outcomes
+    schedule, outcomes = _final_schedule(result.x, config)
+
 
     return OptimizationResult(
         schedule=schedule,
@@ -318,8 +333,8 @@ def _run_cobyqa(
     wall_time = time.perf_counter() - start
 
     # COBYQA may end a bit outside the constraints.
-    schedule = _make_schedule(best.x, config)
-    outcomes = simulate(config, schedule).outcomes
+    schedule, outcomes = _final_schedule(best.x, config)
+
 
     return OptimizationResult(
         schedule=schedule,
@@ -399,7 +414,7 @@ def _run_lbfgs(
     returned, and the per-start results are kept in ``stages``.
     """
 
-    exact, smooth = _jax_objectives(config)
+    _, smooth = _jax_objectives(config)
     problem = build_problem(config)
     start_points = _lbfgs_starts(config) if starts is None else list(starts)
 
@@ -433,13 +448,13 @@ def _run_lbfgs(
             fractions = np.clip(result.x, 0.0, 1.0)
             evaluations += int(result.nfev)
 
-        value = float(exact(jnp.asarray(fractions)[None])[0])
-        schedule = _make_schedule(fractions, config)
+
+        schedule, outcomes = _final_schedule(fractions, config)
         runs.append(
             OptimizationResult(
                 schedule=schedule,
-                outcomes=simulate(config, schedule).outcomes,
-                objective_value=value,
+                outcomes=outcomes,
+                objective_value=-outcomes.objective,
                 method="lbfgs",
                 converged=bool(result.success),
                 message=str(result.message),
