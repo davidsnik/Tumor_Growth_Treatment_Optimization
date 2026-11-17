@@ -104,6 +104,43 @@ _PRESETS: dict[str, dict[str, Any]] = {
         optimization_workers=32,
         optimization_max_iterations=150,
     ),
+    # Breast cancer archetype, where we use the values from literature.
+    # Units: time in days, length in mm, stress in Pa; densities normalized by theta
+    # (theta = 1.77e5 cells/mm^3, Weis et al. 2013; Jarrett et al. 2018).
+    "breast": dict(
+        model="radial_jax",
+        lumping=False,
+        time_stepping="semi_implicit",
+        time_order="BDF2",
+        # Geometry and time: year of therapy.
+        domain_radius=40.0,             # mm
+        mesh_max_size=0.05,             # mm
+        final_time=365.0,               # days (24 weeks)
+        time_step=0.25,                 # days
+        candidate_times=tuple(float(t) for t in range(365)),  # daily doses
+        # Growth and spreading.
+        growth_rate_sensitive=0.08,     # 1/day, Weis et al. 2017 (fitted, 0.08-0.1)
+        growth_rate_resistant=0.06,     # 1/day, cost of resistance 0.25 (Strobl et al. 2021: 0-0.5)
+        turnover_rate=0.02,             # 1/day, 0.25 * alpha_s (Strobl et al. 2021: 0-0.5 * alpha_s)
+        carrying_capacity=1.0,          # normalized
+        diffusion_sensitive=4.2e-3,     # mm^2/day, Jarrett et al. 2018
+        diffusion_resistant=4.2e-3,     # mm^2/day, assumption: equal to sensitive
+        # Initial tumor: around 2-3 cm lesion, low pre-existing resistance.
+        initial_peak_occupancy=0.5,     # Strobl et al. 2021: 0.25-0.75 of carrying capacity
+        initial_resistant_fraction=0.01,  # Strobl et al. 2021
+        initial_tumor_width=5.0,        # mm
+        # Treatment: single drug with doxorubicin-like decay.
+        treatment_strength=1.5,         # Strobl et al. 2021
+        drug_decay_rate=0.5,            # 1/day, doxorubicin (Wu et al. 2022: 0.01-0.6)
+        max_concentration_increment=0.5,
+        # Mechanics (Weis et al. 2017; Jarrett et al. 2018, 2020).
+        mechanics_enabled=True,
+        shear_modulus=7500.0,           # Pa, McKnight et al. 2002 (fibroglandular)
+        poisson_ratio=0.45,             # Weis et al. 2013
+        force_coupling=3930.0,          # Pa; Weis et al. 2017 lambda = 2.5e-3 per cell/voxel, times theta_voxel = 1.77e5 cells/mm^3 * 8.9 mm^3 (DW-MRI voxel 1.33x1.33x5 mm) = 1.57e6, since N is normalized here
+        # Outcome.
+        remission_window=14.0,          # days
+    ),
 }
 
 
