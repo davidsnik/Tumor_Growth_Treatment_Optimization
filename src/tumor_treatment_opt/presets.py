@@ -116,6 +116,7 @@ _PROSTATE: dict[str, Any] = dict(
 
 _GLIOBLASTOMA: dict[str, Any] = dict(
     _BREAST,
+    time_step=0.05,
     domain_radius=70.0,
     final_time=1500.0,
     candidate_times=tuple(float(t) for t in range(1500)),
